@@ -157,11 +157,13 @@ tools/make_icon.py             从 assets/icon_1024.png 生成各密度图标（
 
 ### 准备工具
 
-准备三样工具，解压到仓库根目录（脚本会自动找 `jdk\`、`build-tools\`、`platform\`，或 `tools\` 下同名目录）：
+不需要安装 Android Studio，但需要下面三样工具。在仓库根目录下建 `jdk\`、`build-tools\`、`platform\` 三个目录（或放在 `tools\jdk\`、`tools\build-tools\`、`tools\platform\`），把内容放进去；**脚本按文件名递归查找，不要求子目录叫什么名字**（JDK 的版本子目录、build-tools 的 `34.0.0`、platform 的 `android-33` 都能找到）：
 
-- **JDK 17**（如 Adoptium Temurin；需要 `javac.exe`、`keytool.exe`）
-- **Android SDK build-tools**（含 `aapt2` / `d8` / `zipalign` / `apksigner`；实测 build-tools 34 / `android-14` 目录可用）
-- **Android platform** 的 `android.jar`（实测 API 33 / `android-13` 可用）
+- **JDK 17**（实测 Temurin 17.0.20.1）：需要 `bin\javac.exe`、`bin\keytool.exe`。可从 [Adoptium Temurin 17](https://adoptium.net/temurin/releases/?version=17) 下载 zip 解压。
+- **Android SDK build-tools 34.0.0**（实测版本）：需要 `aapt2.exe`、`d8.bat`、`zipalign.exe`、`apksigner.bat`。官方 SDK 里的位置是 `<sdk>\build-tools\34.0.0\`。
+- **Android SDK Platform 的 `android.jar`，API Level 33**（实测 `AndroidVersion.ApiLevel=33` 可用）：官方 SDK 里的位置是 `<sdk>\platforms\android-33\android.jar`（电脑上的平台目录名不一定是 `android-13`，以 `source.properties` 里的 `AndroidVersion.ApiLevel=33` 为准）。
+
+> 没有现成 SDK 时：装好 JDK 17 后，可从 [Android 命令行工具](https://developer.android.com/studio#command-line-tools-only) 获取 `sdkmanager`，再执行 `sdkmanager "platforms;android-33" "build-tools;34.0.0"`，把 `platforms\android-33` 和 `build-tools\34.0.0` 分别放进仓库根目录的 `platform\`、`build-tools\` 即可。
 
 > `build_apk.ps1` 含中文注释，Windows PowerShell 5.1 读取需要 UTF-8 BOM；如果编辑后报字符串解析错误，请保持 BOM 编码。
 
@@ -174,10 +176,12 @@ powershell -ExecutionPolicy Bypass -File build_apk.ps1
 工具不在默认目录时显式传参：
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File build_apk.ps1 -Jdk D:\jdk17 -BuildTools D:\bt34 -AndroidJar D:\android-13\android.jar -OutDir D:\out
+powershell -ExecutionPolicy Bypass -File build_apk.ps1 -Jdk D:\jdk17 -BuildTools D:\bt34 -AndroidJar D:\android-33\android.jar -OutDir D:\CCMTV-out
 ```
 
 产物：`out\CCMTVCheckin.apk`（默认输出目录，`-OutDir` 可改）。第一次运行若仓库根目录没有 `debug.keystore`，脚本会自动生成调试签名。
+
+> ⚠️ **`-OutDir` 指定的目录会在构建开始时被整目录清空重建**，请不要指向已有重要文件的目录；不传 `-OutDir` 时只清理仓库下的 `out\`。
 
 校验产物（可选）：
 
@@ -194,13 +198,14 @@ Get-FileHash out\CCMTVCheckin.apk -Algorithm SHA256
 
 1. 先确认当前目录是仓库根目录（应能看到 build_apk.ps1、src/AndroidManifest.xml、src/com/harness/ccmtvcheckin/）。
 2. 检查构建工具：
-   - JDK 17：需要 javac.exe / keytool.exe
-   - Android SDK build-tools：需要 aapt2、d8、zipalign、apksigner（Windows 下为 .exe/.bat）
-   - Android platform：需要 android.jar（API 33 可用）
-   优先在仓库根目录的 jdk\、build-tools\、platform\（或 tools\ 下同名目录）里找；找不到就用 -Jdk、-BuildTools、-AndroidJar 显式传路径。如果本机完全没有这些工具，先告诉我缺什么、建议从哪里下载，等我确认后再继续。
+   - JDK 17：需要 bin\javac.exe / bin\keytool.exe（实测 Temurin 17.0.20.1）
+   - Android SDK build-tools 34.0.0：需要 aapt2.exe、d8.bat、zipalign.exe、apksigner.bat（Windows）
+   - Android SDK Platform 的 android.jar：API Level 33（官方 SDK 一般在 platforms\android-33\android.jar；目录名可能不同，以 android.jar 的 API Level 为准）
+   优先在仓库根目录的 jdk\、build-tools\、platform\（或 tools\ 下同名目录）里按文件名递归查找；找不到就用 -Jdk、-BuildTools、-AndroidJar 显式传路径。如果本机完全没有这些工具，先告诉我缺什么，建议安装 JDK 17 + 用 sdkmanager 安装 "platforms;android-33" 与 "build-tools;34.0.0"，等我确认后再继续。
 3. 在仓库根目录运行（Windows PowerShell / pwsh 均可）：
    powershell -NoProfile -ExecutionPolicy Bypass -File build_apk.ps1
    （需要指定工具或输出目录时加：-Jdk <JDK目录> -BuildTools <build-tools目录> -AndroidJar <android.jar路径> -OutDir <输出目录>）
+   注意：-OutDir 指向的目录会被脚本整目录清空重建，不要选已有重要文件的目录；不确定就别传 -OutDir，用默认 out\。
 4. 构建脚本会依次做 aapt2 → javac → d8 → zipalign → apksigner；第一次运行若没有 debug.keystore 会自动生成，属于正常现象。脚本需要保持 UTF-8 BOM 编码，不要改成无 BOM。
 5. 成功后告诉我：out\CCMTVCheckin.apk 的完整路径、文件大小和 SHA-256（Get-FileHash -Algorithm SHA256），以及签名校验结果（apksigner verify --print-certs）。
 6. 如果编译失败，把关键报错原文贴出来并分析原因；不要修改版本号、包名或业务逻辑，除非我明确同意。
