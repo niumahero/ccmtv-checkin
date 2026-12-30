@@ -1,8 +1,8 @@
 # 考勤助手 · CCMTV 自动签到
 
-[![release](https://img.shields.io/badge/release-v1.3.6-blue)](https://github.com/niumahero/ccmtv-checkin/releases/latest)
+![version](https://img.shields.io/badge/version-v1.3.6-blue)
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![platform](https://img.shields.io/badge/Android-6.0%2B-3DDC84?logo=android&logoColor=white)](#安装)
+![platform](https://img.shields.io/badge/Android-6.0%2B-3DDC84?logo=android&logoColor=white)
 ![size](https://img.shields.io/badge/APK-~486%20KB-lightgrey)
 
 一个约 486 KB 的 Android 学习项目：用纯 Java 实现普通 HTTP 表单请求、系统定时任务与内置地图选点，面向 CCMTV 实习生考勤的签到 / 签退场景做技术练习，完成后发送通知。
@@ -82,11 +82,9 @@
 
 ## 安装
 
-直接下载：**[Releases v1.3.6](https://github.com/niumahero/ccmtv-checkin/releases/tag/v1.3.6)** 里的 `CCMTVCheckin-v1.3.6.apk` 附件（约 486 KB，Android 6.0+）。
+本项目**不发布预编译 APK / Release**，只提供源码与离线构建脚本，请自行在本地构建后安装（Android 6.0+，构建产物约 486 KB）。构建步骤见下文「[自己构建](#自己构建)」，也可以直接把「交给 AI Agent 一键构建」里的提示词复制给能操作终端的 AI Agent 执行。
 
-仓库里也放了一份：[dist/CCMTVCheckin-v1.3.6.apk](dist/CCMTVCheckin-v1.3.6.apk)。不想用现成的可以按下面「自己构建」自己打包。
-
-> APK 用的是调试签名（debug keystore，没有随仓库发布）。如果你自己重新打包，签名会不一样 —— 覆盖安装前需要先卸载旧版。
+> 仓库不包含调试签名 keystore；第一次构建时脚本会在本地自动生成 `debug.keystore`，因此每个人打出的 APK 签名不同，覆盖安装他人构建的包前需要先卸载旧版。
 
 ## 首次使用
 
@@ -155,21 +153,58 @@ tools/make_icon.py             从 assets/icon_1024.png 生成各密度图标（
 
 ## 自己构建
 
-不需要 Android Studio / Gradle。Windows + PowerShell：
+不需要 Android Studio / Gradle，也不依赖在线依赖；Windows + PowerShell 离线构建。流程：`aapt2 compile → aapt2 link（-A src/assets）→ javac → d8 → 打入 classes.dex → zipalign → apksigner`。
 
-1. 准备三样工具，解压到仓库根目录（脚本会自动找：`jdk\`、`build-tools\`、`platform\`，或 `tools\` 下同名目录）：
-   - **JDK 17**（如 Adoptium Temurin）
-   - **Android SDK build-tools**（含 aapt2 / d8 / zipalign / apksigner；实测 34 可用）
-   - **Android platform** 的 `android.jar`（实测 API 33 / android-13 可用）
-2. 运行：
+### 准备工具
 
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File build_apk.ps1
-   ```
+准备三样工具，解压到仓库根目录（脚本会自动找 `jdk\`、`build-tools\`、`platform\`，或 `tools\` 下同名目录）：
 
-3. 产物：`out\CCMTVCheckin.apk`（第一次运行会自动生成调试 keystore）
+- **JDK 17**（如 Adoptium Temurin；需要 `javac.exe`、`keytool.exe`）
+- **Android SDK build-tools**（含 `aapt2` / `d8` / `zipalign` / `apksigner`；实测 build-tools 34 / `android-14` 目录可用）
+- **Android platform** 的 `android.jar`（实测 API 33 / `android-13` 可用）
 
-也可以显式指定路径：`build_apk.ps1 -Jdk D:\jdk17 -BuildTools D:\bt34 -AndroidJar D:\android-13\android.jar`
+> `build_apk.ps1` 含中文注释，Windows PowerShell 5.1 读取需要 UTF-8 BOM；如果编辑后报字符串解析错误，请保持 BOM 编码。
+
+### 构建命令
+
+```powershell
+powershell -ExecutionPolicy Bypass -File build_apk.ps1
+```
+
+工具不在默认目录时显式传参：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File build_apk.ps1 -Jdk D:\jdk17 -BuildTools D:\bt34 -AndroidJar D:\android-13\android.jar -OutDir D:\out
+```
+
+产物：`out\CCMTVCheckin.apk`（默认输出目录，`-OutDir` 可改）。第一次运行若仓库根目录没有 `debug.keystore`，脚本会自动生成调试签名。
+
+校验产物（可选）：
+
+```powershell
+Get-FileHash out\CCMTVCheckin.apk -Algorithm SHA256
+```
+
+### 交给 AI Agent 一键构建（复制即用）
+
+把下面这段整块复制给能操作本机终端的 AI Agent（Claude Code / Codex / 本机 DSH 等），它会在你的电脑上完成检查、构建与校验：
+
+```text
+请在本仓库帮我完成「考勤助手」Android APK 的本地构建。不要发布 Release，不要提交或推送代码；只做本地构建并把产物路径给我。
+
+1. 先确认当前目录是仓库根目录（应能看到 build_apk.ps1、src/AndroidManifest.xml、src/com/harness/ccmtvcheckin/）。
+2. 检查构建工具：
+   - JDK 17：需要 javac.exe / keytool.exe
+   - Android SDK build-tools：需要 aapt2、d8、zipalign、apksigner（Windows 下为 .exe/.bat）
+   - Android platform：需要 android.jar（API 33 可用）
+   优先在仓库根目录的 jdk\、build-tools\、platform\（或 tools\ 下同名目录）里找；找不到就用 -Jdk、-BuildTools、-AndroidJar 显式传路径。如果本机完全没有这些工具，先告诉我缺什么、建议从哪里下载，等我确认后再继续。
+3. 在仓库根目录运行（Windows PowerShell / pwsh 均可）：
+   powershell -NoProfile -ExecutionPolicy Bypass -File build_apk.ps1
+   （需要指定工具或输出目录时加：-Jdk <JDK目录> -BuildTools <build-tools目录> -AndroidJar <android.jar路径> -OutDir <输出目录>）
+4. 构建脚本会依次做 aapt2 → javac → d8 → zipalign → apksigner；第一次运行若没有 debug.keystore 会自动生成，属于正常现象。脚本需要保持 UTF-8 BOM 编码，不要改成无 BOM。
+5. 成功后告诉我：out\CCMTVCheckin.apk 的完整路径、文件大小和 SHA-256（Get-FileHash -Algorithm SHA256），以及签名校验结果（apksigner verify --print-certs）。
+6. 如果编译失败，把关键报错原文贴出来并分析原因；不要修改版本号、包名或业务逻辑，除非我明确同意。
+```
 
 ## 常见问题
 
