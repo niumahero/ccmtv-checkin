@@ -1,0 +1,29 @@
+# 构建产物
+/out/
+*.apk
+!dist/*.apk
+*.idsig
+
+# 工具链（自行下载解压，不进仓库）
+/jdk/
+/build-tools/
+/platform/
+/tools/jdk/
+/tools/build-tools/
+/tools/platform/
+/downloads/
+
+# 签名 / 密钥
+*.keystore
+*.jks
+
+# 本地测试残留
+/ui*.png
+/home*.png
+/*.png
+/*.xml
+*.log
+
+# 系统文件
+.DS_Store
+Thumbs.db

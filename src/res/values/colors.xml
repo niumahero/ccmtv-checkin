@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="navy">#0B2239</color>
+    <color name="primary">#1F6FE0</color>
+    <color name="primary_dark">#1558B8</color>
+    <color name="accent">#39A7F0</color>
+
+    <!-- 页面底色：更轻、更透的海蓝渐变 -->
+    <color name="bg_top">#EAF3FF</color>
+    <color name="bg_mid">#F4F9FF</color>
+    <color name="bg_bottom">#FFFFFF</color>
+
+    <color name="hero_text">#C6DDFF</color>
+    <color name="card">#FFFFFF</color>
+    <color name="card_stroke">#E7EFF9</color>
+
+    <color name="field_bg">#F7FAFE</color>
+    <color name="field_stroke">#E3ECF7</color>
+
+    <color name="text_primary">#10243E</color>
+    <color name="text_secondary">#566A82</color>
+    <color name="text_hint">#93A5BB</color>
+
+    <color name="success">#1E9E62</color>
+    <color name="chip_bg">#F1F7FF</color>
+    <color name="chip_stroke">#D6E6FA</color>
+</resources>
